@@ -103,63 +103,93 @@ Claude Code を日常的に使っている人が最初に知りたい対応関�
 
 ## インストール
 
-最も簡単なのは公式インストールスクリプトです。
+**前提: `sudo` なしのローカルインストール**
+
+OpenCode のインストールは `sudo` を必要としません。以下の方法はいずれもホームディレクトリ以下（`~/.local/bin/` や `~/.npm-global/` など）にバイナリを置くため、共有サーバーや権限制限のある環境でも使えます。
+
+### 公式インストールスクリプト（推奨）
 
 ```bash
 curl -fsSL https://opencode.ai/install | bash
 ```
 
-Node.js / JavaScript 系の環境では npm、Bun、pnpm、Yarn からもインストールできます。
+スクリプトはバイナリを `~/.local/bin/opencode` に配置します。インストール後、`~/.local/bin` が `PATH` に含まれていない場合は次を追加してください。
 
 ```bash
-npm install -g opencode-ai
-bun install -g opencode-ai
-pnpm install -g opencode-ai
-yarn global add opencode-ai
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-macOS / Linux では Homebrew も利用できます。公式ドキュメントでは、更新の速さを重視するなら OpenCode の tap を使う方法が推奨されています。
+`.bashrc` / `.zshrc` に上記を追記しておくと、次回以降の起動時に自動で有効になります。
+
+### npm / Bun / pnpm（グローバルプレフィックスをホームに設定）
+
+`npm install -g` はデフォルトでシステムディレクトリを使おうとするため、事前にグローバルプレフィックスをホームに変更しておく必要があります。
+
+```bash
+# npm のグローバルプレフィックスをホームに設定（初回のみ）
+mkdir -p ~/.npm-global
+npm config set prefix '~/.npm-global'
+export PATH="$HOME/.npm-global/bin:$PATH"   # .bashrc/.zshrc にも追記
+
+# インストール
+npm install -g opencode-ai
+```
+
+Bun はデフォルトでホームにインストールするため追加設定は不要です。
+
+```bash
+bun install -g opencode-ai
+```
+
+pnpm も同様に、`PNPM_HOME` をホームに設定するだけです。
+
+```bash
+export PNPM_HOME="$HOME/.local/share/pnpm"
+export PATH="$PNPM_HOME:$PATH"
+pnpm install -g opencode-ai
+```
+
+### Homebrew（`sudo` 不要）
+
+Homebrew 自体がホームディレクトリにインストールされている場合（macOS の `/opt/homebrew` または Linux の `~/.linuxbrew`）は `sudo` 不要です。
 
 ```bash
 brew install anomalyco/tap/opencode
 ```
 
-Arch Linux では AUR からインストールできます。
+### バイナリを直接配置する方法
+
+パッケージマネージャが使えない環境では、GitHub Releases からビルド済みバイナリを直接取得できます。
 
 ```bash
-yay -S opencode-ai-bin
-# または
-paru -S opencode-ai-bin
+# Linux (x86_64) の例
+mkdir -p ~/.local/bin
+curl -L https://github.com/anomalyco/opencode/releases/latest/download/opencode-linux-x64 \
+  -o ~/.local/bin/opencode
+chmod +x ~/.local/bin/opencode
+
+# PATH に含まれているか確認
+which opencode
 ```
 
-Windows では Chocolatey または Scoop が使えます。
+対応プラットフォーム（linux-x64 / linux-arm64 / darwin-x64 / darwin-arm64 / win32-x64 など）は GitHub Releases ページで確認してください。
 
-```powershell
-# Chocolatey
-choco install opencode
-
-# Scoop
-scoop bucket add anomaly https://github.com/anomalyco/scoop-bucket
-scoop install opencode
-```
-
-> **Windows での推奨**: 公式ドキュメントでは Windows で最良の体験を得るには **WSL** が推奨されています。AI coding agent はシェル、ファイルシステム、git、言語ランタイム、パッケージマネージャ、テストコマンドを頻繁に呼び出すためです。Windows ネイティブでも動かせますが、プロジェクトが Linux 前提のツールチェーンを持っている場合、WSL の方が摩擦が少ないことが多いです。
-
-自動更新を無効化したい場合は環境変数を設定します。
+### 動作確認
 
 ```bash
-export OPENCODE_DISABLE_AUTOUPDATE=true
+opencode --version
 ```
 
-更新は次のコマンドで行います。
+### 更新とアンインストール
 
 ```bash
+# 更新
 opencode upgrade
-```
 
-アンインストールは次の通りです。
+# 自動更新を無効化したい場合
+export OPENCODE_DISABLE_AUTOUPDATE=true
 
-```bash
+# アンインストール
 opencode uninstall                  # 設定・データも削除
 opencode uninstall --keep-config    # 設定ファイルを残す
 opencode uninstall --keep-data      # セッションデータを残す
